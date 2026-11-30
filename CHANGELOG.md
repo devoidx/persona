@@ -1,5 +1,8 @@
 # Persona
 
+## v0.7.9
+- Updated for patch 12.1.7.
+
 ## v0.7.8
 - Persona is now also available on Wago Addons.
 

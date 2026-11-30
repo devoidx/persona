@@ -1,4 +1,4 @@
-## Interface: 120105, 120100, 120007, 16001
+## Interface: 120107, 120105, 120100, 120007, 16001
 ## Title: Persona
 ## Notes: Tracks your character's habits and quirks and turns them into a personality profile.
 ## Author: devoidx
