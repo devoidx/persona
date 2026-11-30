@@ -1,5 +1,8 @@
 # Persona
 
+## v0.7.10
+- New About page under Settings → AddOns (or /persona about): version, commands and links.
+
 ## v0.7.9
 - Updated for patch 12.1.7.
 
