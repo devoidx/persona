@@ -82,6 +82,7 @@ With EllesmereUI installed, Persona's panel takes on its look automatically. The
 - `/persona minimap`: hide or show the minimap button
 - `/persona forget Name`: remove a character from the roster (`Name-Realm` if two share a name, or `First Surname` on Forever)
 - `/persona reset`: start this character's profile again
+- `/persona about`: version, commands and links (also under Settings → AddOns → Persona)
 
 ### Privacy and performance
 Data is saved in your own SavedVariables and never leaves your PC. Persona reads no combat data itself (kill traits come from KillDex, if you have it), sends no addon messages and samples a handful of cheap values four times a second.

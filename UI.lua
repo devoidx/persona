@@ -541,10 +541,115 @@ function ns.ToggleMinimapButton()
     cfg.hide and "hidden" or "shown", cfg.hide and "show" or "hide"))
 end
 
+---------------------------------------------------------------------------
+-- About: an entry under Settings > AddOns with the version, commands and
+-- links. Addons can't open web pages, so links sit in boxes to copy from.
+---------------------------------------------------------------------------
+ns.LINKS = {
+  { "CurseForge", "https://www.curseforge.com/projects/1779851" },
+  { "Wago Addons", "https://addons.wago.io/addons/bGoYdo60" },
+  { "Source code and bug reports", "https://github.com/devoidx/persona" },
+}
+ns.COMMANDS = {
+  { "/persona", "open or close the panel" },
+  { "/persona share", "copy your profile for Discord (or /persona share chat for one line)" },
+  { "/persona moves", "signature moves counted on this character" },
+  { "/persona stats", "lifetime statistics your client provides" },
+  { "/persona dock", "put the panel back beside the character frame" },
+  { "/persona minimap", "hide or show the minimap button" },
+  { "/persona forget Name", "remove a character from the roster" },
+  { "/persona reset", "start this character's profile again" },
+  { "/persona about", "this page" },
+}
+
+function ns.Version()
+  local get = (C_AddOns and C_AddOns.GetAddOnMetadata) or GetAddOnMetadata
+  local v = get and get("Persona", "Version")
+  -- A copy straight from git still has the packager's placeholder
+  if type(v) ~= "string" or v == "" or v:find("@", 1, true) then return "development copy" end
+  return v
+end
+
+local aboutCategory, aboutBuilt
+
+local function buildAbout(f)
+  aboutBuilt = true
+  local y = -16
+  local function line(text, template, indent)
+    local fs = f:CreateFontString(nil, "OVERLAY", template or "GameFontHighlight")
+    fs:SetPoint("TOPLEFT", 16 + (indent or 0), y)
+    fs:SetWidth(560)
+    fs:SetJustifyH("LEFT")
+    fs:SetText(text)
+    y = y - (fs:GetStringHeight() + 6)
+    return fs
+  end
+  line("Persona", "GameFontNormalHuge")
+  line("Version " .. ns.Version(), "GameFontHighlightSmall")
+  y = y - 6
+  line("Persona watches how your character actually behaves and writes a personality profile about it. Open it from the button under your character frame, the minimap button or /persona.")
+  y = y - 8
+  line(heading() .. "Commands|r", "GameFontNormalLarge")
+  for _, c in ipairs(ns.COMMANDS) do
+    line(("|cffffffff%s|r  %s"):format(c[1], c[2]), "GameFontHighlightSmall", 8)
+  end
+  y = y - 8
+  line(heading() .. "Links|r", "GameFontNormalLarge")
+  line("Click a box, then press Ctrl+C to copy (Cmd+C on a Mac).", "GameFontDisableSmall", 8)
+  for _, l in ipairs(ns.LINKS) do
+    line(l[1], "GameFontHighlightSmall", 8)
+    local box = CreateFrame("EditBox", nil, f, "InputBoxTemplate")
+    box:SetSize(420, 20)
+    box:SetPoint("TOPLEFT", 30, y)
+    box:SetAutoFocus(false)
+    box:SetText(l[2])
+    box:SetCursorPosition(0)
+    box:SetScript("OnEditFocusGained", function(self) self:HighlightText() end)
+    box:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
+    -- Typing would change the link; put it back so a stray key can't spoil the copy
+    box:SetScript("OnTextChanged", function(self, userInput)
+      if userInput then self:SetText(l[2]); self:HighlightText() end
+    end)
+    y = y - 30
+  end
+  y = y - 8
+  line(heading() .. "Privacy|r", "GameFontNormalLarge")
+  line("Everything Persona records stays in your own SavedVariables on this PC. It sends no addon messages and reads no combat data itself.", "GameFontHighlightSmall", 8)
+end
+
+local function registerAbout()
+  if aboutCategory or not (Settings and Settings.RegisterCanvasLayoutCategory and Settings.RegisterAddOnCategory) then return end
+  local f = CreateFrame("Frame")
+  f:Hide()
+  -- Built the first time it's opened, so it costs nothing until then
+  f:SetScript("OnShow", function(self) if not aboutBuilt then buildAbout(self) end end)
+  aboutCategory = Settings.RegisterCanvasLayoutCategory(f, "Persona")
+  Settings.RegisterAddOnCategory(aboutCategory)
+  ns.about = { frame = f, category = aboutCategory }
+end
+
+function ns.OpenAbout()
+  if aboutCategory and Settings.OpenToCategory and not (InCombatLockdown and InCombatLockdown()) then
+    Settings.OpenToCategory(aboutCategory:GetID())
+    return
+  end
+  -- No settings panel (or in combat): the essentials in chat instead
+  print(("|cff66ccffPersona|r %s. Commands: /persona share, moves, stats, dock, minimap, forget, reset."):format(ns.Version()))
+  for _, l in ipairs(ns.LINKS) do print(("  %s: %s"):format(l[1], l[2])) end
+end
+
+do
+  local f = CreateFrame("Frame")
+  f:RegisterEvent("PLAYER_LOGIN")
+  f:SetScript("OnEvent", registerAbout)
+end
+
 SLASH_PERSONA1 = "/persona"
 SlashCmdList.PERSONA = function(msg)
   msg = strtrim(msg or ""):lower()
-  if msg == "share" or msg == "share chat" then
+  if msg == "about" or msg == "help" or msg == "version" then
+    ns.OpenAbout()
+  elseif msg == "share" or msg == "share chat" then
     if ns.share then ns.share.Show(msg == "share chat" and "chat" or "discord") end
   elseif msg == "moves" then
     print("|cff66ccffPersona|r: signature moves counted on this character:")

@@ -41,6 +41,7 @@ With EllesmereUI installed, Persona's window, buttons and fonts take on Ellesmer
 - `/persona minimap`: hide or show the minimap button (Persona is also in the minimap's addons button)
 - `/persona forget Name`: remove a character from the roster (use `Name-Realm` if two share a name, or `First Surname` on WoW: Forever)
 - `/persona reset`: wipe this character's data
+- `/persona about`: version, commands and links (also under Settings → AddOns → Persona)
 
 Drag the panel to move it. Once moved it opens where you left it. Opened from the character frame, it closes when the character frame does.
 

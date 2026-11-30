@@ -37,7 +37,7 @@ end
 function Frame:GetPoint(i) local q = self.points[i or 1]; if q then return q[1], q[2], q[3], q[4], q[5] end end
 function Frame:SetScript(k, f) self.scripts[k] = f end
 function Frame:HookScript(k, f) self.hooks[k] = f end
-function Frame:CreateFontString() return Frame.new() end
+function Frame:CreateFontString() local f = Frame.new(); if ALLFRAMES then ALLFRAMES[#ALLFRAMES + 1] = f end; return f end
 function Frame:CreateTexture() return Frame.new() end
 function Frame:SetText(t) self.text = t end
 function Frame:GetText() return self.text end
@@ -45,7 +45,9 @@ function Frame:SetShown(v) self.shown = v and true or false end
 function Frame:GetStringHeight() return 10 end
 function Frame:StartMoving() self.moving = true end
 function Frame:StopMovingOrSizing() self.moving = false end
-function CreateFrame(_, name) local f = Frame.new(); if name then _G[name] = f end; return f end
+ALLFRAMES = {}
+function Frame:RegisterEvent(e) local ev = rawget(self, "events") or {}; rawset(self, "events", ev); ev[e] = true end
+function CreateFrame(_, name) local f = Frame.new(); if name then _G[name] = f end; ALLFRAMES[#ALLFRAMES + 1] = f; return f end
 UIParent = Frame.new(); UIParent.name = "UIParent"
 CharacterFrame = Frame.new(); CharacterFrame.name = "CharacterFrame"
 ''')
@@ -145,3 +147,50 @@ ns.SetPanel(False); ns.db.panelOpen = True
 C.Show(C); assert P.IsShown(P), "reopens with the character screen"
 C.Hide(C); assert not P.IsShown(P), "and closes with it"
 print("ok: closes with the character screen when opened from it; otherwise a moved panel stays")
+
+# About page: registered under Settings > AddOns at login, built on first open
+lua.execute(r'''
+SETTINGS = { opened = nil, registered = {} }
+Settings = {
+  RegisterCanvasLayoutCategory = function(frame, name)
+    return { frame = frame, name = name, GetID = function() return "cat-" .. name end }
+  end,
+  RegisterAddOnCategory = function(cat) table.insert(SETTINGS.registered, cat) end,
+  OpenToCategory = function(id) SETTINGS.opened = id end,
+}
+C_AddOns = { GetAddOnMetadata = function(addon, field) if addon == "Persona" and field == "Version" then return "v0.7.9" end end }
+''')
+assert ns.Version() == "v0.7.9"
+lua.execute('C_AddOns.GetAddOnMetadata = function() return "@project-version@" end')
+assert ns.Version() == "development copy", "an unpackaged copy says so instead of showing the placeholder"
+# Fire PLAYER_LOGIN on every frame that registered it
+logins = lua.eval('''function()
+  local n = 0
+  for _, f in ipairs(ALLFRAMES or {}) do
+    local ev = rawget(f, "events")
+    if ev and ev.PLAYER_LOGIN and f.scripts.OnEvent then f.scripts.OnEvent(f, "PLAYER_LOGIN"); n = n + 1 end
+  end
+  return n
+end''')
+assert logins() >= 1
+reg = lua.globals().SETTINGS.registered
+assert len(reg) == 1 and reg[1].name == "Persona", "one Settings > AddOns entry called Persona"
+about = ns.about.frame
+assert not about.IsShown(about)
+about.Show(about); about.scripts["OnShow"](about)   # first open builds it
+texts = lua.eval('''function()
+  local out = {}
+  for _, f in ipairs(ALLFRAMES) do local t = rawget(f, "text"); if t then out[#out + 1] = t end end
+  return table.concat(out, "\\n")
+end''')()
+for want in ("Persona", "Version development copy", "/persona share", "/persona about", "Privacy",
+             "https://www.curseforge.com/projects/1779851", "https://addons.wago.io/addons/bGoYdo60",
+             "https://github.com/devoidx/persona"):
+    assert want in texts, f"About page missing {want!r}"
+lua.globals().SlashCmdList.PERSONA("about")
+assert lua.globals().SETTINGS.opened == "cat-Persona", "/persona about opens the page"
+# No settings API (or in combat): falls back to chat without errors
+lua.execute("SETTINGS.opened = nil; InCombatLockdown = function() return true end")
+lua.globals().SlashCmdList.PERSONA("about")
+assert lua.globals().SETTINGS.opened is None, "in combat the settings panel isn't opened"
+print("ok: About page registered at login, built on first open, opened by /persona about; chat fallback in combat")
